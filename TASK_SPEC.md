@@ -5,7 +5,7 @@
 Одностраничное веб-приложение для просмотра справочника локалей (18 записей).
 Каждая локаль содержит: код (ISO 639 + ISO 3166), язык и страну, валюту и TLD, флаг страны, опционально таймзону и столицу.
 
-**Стек:** React + TypeScript (Vite) — фронтенд, Node.js + Express — бэкенд, CSS Modules — стилизация.
+**Стек:** React + TypeScript (Vite) — фронтенд, Python + FastAPI — бэкенд, CSS Modules — стилизация.
 
 ---
 
@@ -75,15 +75,18 @@ locale-ref/
 │   └── utils/
 │       ├── api.ts                       # ✅ с режимом заглушек (USE_MOCKS)
 │       └── mockData.ts                  # ✅ 18 локалей, фильтрация, регионы
-├── server/                              # ❌ не реализован (будет позже)
-│   ├── package.json
-│   ├── tsconfig.json
-│   └── src/
-│       ├── index.ts
-│       ├── data/locales.json
-│       ├── routes/locales.ts, regions.ts
-│       ├── types/index.ts
-│       └── utils/filterLocales.ts
+├── server/                              # ✅ Python FastAPI бэкенд
+│   ├── __init__.py
+│   ├── main.py                          # FastAPI app, CORS, exception_handler
+│   ├── schemas.py                       # Pydantic-модели Locale, LocaleFilters
+│   ├── data.py                          # Загрузка + кэширование (@lru_cache), фильтрация
+│   ├── requirements.txt                 # fastapi, uvicorn
+│   ├── data/
+│   │   └── locales.json                 # 18 локалей
+│   └── routes/
+│       ├── __init__.py
+│       ├── locales.py                   # GET /api/locales, GET /api/locales/{code}
+│       └── regions.py                   # GET /api/regions
 ```
 
 ---
@@ -176,7 +179,7 @@ interface EmptyStateProps {
 
 ---
 
-## 4. Express API
+## 4. FastAPI
 
 | Метод | Путь | Описание | Параметры |
 |-------|------|----------|-----------|
@@ -184,32 +187,32 @@ interface EmptyStateProps {
 | GET | `/api/locales/:code` | Одна локаль по коду | — |
 | GET | `/api/regions` | Уникальные регионы | — |
 
-**Ответ `GET /api/locales`:** `Locale[]`
-**Ответ `GET /api/locales/:code`:** `Locale` или `404 { error: "Locale not found" }`
+**Ответ `GET /api/locales`:** `Locale[]` (через `response_model=list[Locale]`)
+**Ответ `GET /api/locales/:code`:** `Locale` или `404 { "error": "Locale not found" }`
 **Ответ `GET /api/regions`:** `string[]`
 
-⚠️ Временно замокано в `src/utils/mockData.ts` (переключение `USE_MOCKS = true` в `api.ts`).
-Серверная часть будет реализована позже в `server/`.
+✅ Реализовано на Python FastAPI. `USE_MOCKS = false` в `api.ts` — фронт ходит на реальный сервер.
 
-### Серверная фильтрация (референс для бэкенда)
+### Серверная фильтрация (реализована в `server/data.py`)
 
-```typescript
-export function filterLocales(locales: Locale[], filters: LocaleFilters): Locale[] {
-  return locales.filter(locale => {
-    if (filters.search) {
-      const q = filters.search.toLowerCase();
-      const matches = locale.code.toLowerCase().includes(q)
-        || locale.language.toLowerCase().includes(q)
-        || locale.country.toLowerCase().includes(q);
-      if (!matches) return false;
-    }
-    if (filters.region && locale.region !== filters.region) return false;
-    return true;
-  });
-}
+```python
+def filter_locales(
+    search: str | None = None,
+    region: str | None = None,
+) -> list[dict]:
+    locales = load_locales()
+    if search:
+        q = search.lower()
+        locales = [
+            loc for loc in locales
+            if q in loc.get("code", "").lower()
+            or q in loc.get("language", "").lower()
+            or q in loc.get("country", "").lower()
+        ]
+    if region:
+        locales = [loc for loc in locales if loc.get("region") == region]
+    return locales
 ```
-
-Будет реализован в `server/src/utils/filterLocales.ts`
 
 ---
 
@@ -313,18 +316,19 @@ export function filterLocales(locales: Locale[], filters: LocaleFilters): Locale
 
 ## 10. Мильстоуны
 
-### Мильстоун 1 — Бэкенд (Express API + данные)
+### Мильстоун 1 — Бэкенд (FastAPI + данные) ✅
 
-⚠️ **Отложен.** Фронтенд использует мок-данные (`src/utils/mockData.ts`).
+✅ **Выполнен.** Backend на Python FastAPI. Фронт переключён на реальный API (`USE_MOCKS = false`).
 
-**Задачи (будущие):**
-1. Инициализировать `server/` проект (Express + TypeScript + tsx)
-2. Создать TypeScript интерфейсы (`server/src/types/index.ts`)
-3. Создать JSON с 18 локалями (`server/src/data/locales.json`)
-4. Реализовать `filterLocales.ts`
-5. Реализовать роуты: `locales.ts`, `regions.ts`
-6. Создать `server/src/index.ts` (порт 3001, CORS, маршруты, обработка ошибок)
-7. Добавить npm-скрипты (dev, build, start)
+**Выполненные задачи:**
+1. ✅ Создан `server/` проект (Python + FastAPI + uvicorn)
+2. ✅ Созданы Pydantic-модели (`server/schemas.py`)
+3. ✅ Создан JSON с 18 локалями (`server/data/locales.json`)
+4. ✅ Реализован `server/data.py` (загрузка с `@lru_cache`, фильтрация)
+5. ✅ Реализованы роуты: `locales.py`, `regions.py`
+6. ✅ Создан `server/main.py` (порт 3001, CORS из env, глобальный exception_handler)
+7. ✅ Обновлены npm-скрипты (`npm run dev` запускает и фронт, и бэкенд)
+8. ✅ Удалены устаревшие Express/Node зависимости из `package.json`
 
 **План проверки:**
 1. Сервер запускается на порту 3001
@@ -394,10 +398,10 @@ export function filterLocales(locales: Locale[], filters: LocaleFilters): Locale
 
 ## 11. Production сборка
 
-1. Собрать серверный TypeScript ❌
-2. Собрать Vite фронтенд в `dist/` ✅
-3. Раздавать `dist/` через Express (`express.static`) ❌
-4. Catch-all роут для SPA ❌
+1. ❌ Раздавать `dist/` через FastAPI (`StaticFiles`) — не реализовано
+2. ✅ Собрать Vite фронтенд в `dist/`
+3. ❌ Catch-all роут для SPA — не реализовано
+4. ✅ Настроить `CORS_ORIGINS` через переменную окружения
 
 ---
 
@@ -405,9 +409,9 @@ export function filterLocales(locales: Locale[], filters: LocaleFilters): Locale
 
 **Фронтенд (root):** react, react-dom, typescript, vite, @vitejs/plugin-react ✅
 
-**Сервер (server/):** express, cors, typescript, tsx (установлены в корне, ждут бэкенда)
+**Сервер (server/):** fastapi, uvicorn ✅
 
-**Dev-утилиты:** concurrently (установлен) ⚠️
+**Dev-утилиты:** concurrently ✅
 
 **CDN:** flag-icons (внешний, подключён в index.html) ✅
 
@@ -423,10 +427,10 @@ export function filterLocales(locales: Locale[], filters: LocaleFilters): Locale
 
 ## 14. Потенциальные сложности
 
-1. ⚠️ **Гонка при старте dev:** Express может не успеть запуститься до первого запроса фронта — обрабатывается через ErrorMessage + Retry (сейчас неактуально — используются моки)
+1. ✅ **Разные стеки:** фронт на Node.js, бэкенд на Python — разработчику нужно знать обе экосистемы. Решается через единый `npm run dev` скрипт и Vite proxy.
 2. ✅ **Флаги:** используются CDN `flag-icons` — гарантированно работают на всех ОС
-3. ⚠️ **CORS в production:** решается раздачей статики через Express (будет в Мильстоуне 1)
-4. ❌ **Устаревшие данные:** AbortController отменяет in-flight запросы при новых фильтрах (будет в Мильстоуне 3)
+3. ✅ **CORS в dev:** решается Vite proxy. В production — через `CORS_ORIGINS` env
+4. ✅ **Устаревшие данные:** AbortController отменяет in-flight запросы при новых фильтрах
 
 ---
 
@@ -438,7 +442,7 @@ export function filterLocales(locales: Locale[], filters: LocaleFilters): Locale
 | Vite + конфигурация | ✅ |
 | CSS тема (light/dark) | ✅ |
 | flag-icons CDN | ✅ |
-| `api.ts` (заглушки) | ✅ |
+| `api.ts` (реальный API) | ✅ `USE_MOCKS = false` |
 | `mockData.ts` (18 локалей) | ✅ |
 | `useTheme` | ✅ |
 | `useFilters` | ✅ |
@@ -452,6 +456,13 @@ export function filterLocales(locales: Locale[], filters: LocaleFilters): Locale
 | `ErrorMessage` | ✅ |
 | `EmptyState` | ✅ |
 | `App` + `main.tsx` | ✅ |
-| Express бэкенд | ❌ |
-| Production сборка | ⏳ частично |
-| Фильтры (поиск + регион) | ❌ Мильстоун 3 |
+| FastAPI бэкенд (Python) | ✅ |
+| `server/schemas.py` (Pydantic) | ✅ |
+| `server/data.py` (кэш + фильтры) | ✅ |
+| `server/routes/locales.py` | ✅ |
+| `server/routes/regions.py` | ✅ |
+| `server/main.py` (CORS + errors) | ✅ |
+| Production сборка (`dist/`) | ✅ |
+| Статика через FastAPI | ❌ |
+| Согласованность данных (`response_model`) | ⏳ частично |
+| Фильтры (поиск + регион) | ✅ Мильстоун 3 |

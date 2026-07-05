@@ -6,7 +6,7 @@ import {
 } from './mockData';
 
 const BASE_URL = '/api';
-const USE_MOCKS = true; // переключить на false, когда появится бэкенд
+const USE_MOCKS = false; // переключено на реальный бэкенд
 
 const SIMULATED_DELAY_MS = 300;
 
