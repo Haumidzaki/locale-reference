@@ -1,0 +1,101 @@
+.stateContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem;
+  text-align: center;
+}
+
+.errorIcon,
+.emptyIcon {
+  font-size: 2rem;
+  margin: 0 0 0.75rem;
+}
+
+.errorText {
+  color: var(--error);
+  margin: 0 0 1rem;
+  font-size: 0.9375rem;
+}
+
+.emptyTitle {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+
+.emptyDescription {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  margin: 0 0 1rem;
+}
+
+.retryButton,
+.clearButton {
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  font-family: inherit;
+}
+
+.retryButton:hover,
+.clearButton:hover {
+  border-color: var(--accent);
+  background: var(--accent-faded);
+}
+
+/* Skeleton */
+.skeletonWrapper {
+  overflow-x: auto;
+}
+
+.skeletonTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.skeletonTable th {
+  padding: 10px 12px;
+  text-align: left;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+}
+
+.skeletonTable td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.skelBlock {
+  background: var(--skeleton);
+  border-radius: 4px;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.skelFlag {
+  width: 24px;
+  height: 18px;
+}
+
+.skelLine {
+  height: 14px;
+  width: 80px;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}

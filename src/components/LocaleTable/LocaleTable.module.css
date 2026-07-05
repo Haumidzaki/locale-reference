@@ -1,0 +1,43 @@
+.wrapper {
+  overflow-x: auto;
+  margin: 0 -1rem;
+  padding: 0 1rem;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.table th {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.table tbody tr {
+  transition: background 0.15s;
+}
+
+.table tbody tr:hover {
+  background: var(--hover);
+}
+
+.flag {
+  font-size: 20px;
+  border-radius: 3px;
+}
+
+.code {
+  font-family: ui-monospace, 'SF Mono', 'Fira Code', monospace;
+  font-weight: 700;
+  color: var(--accent);
+}
